@@ -337,3 +337,81 @@ void Balloon::update_sprite_rotation()
         sprite->setRotation(directionToAngle(direction));
     }
 }
+
+
+
+
+
+// ==================== PregnantBalloon ====================
+
+PregnantBalloon::PregnantBalloon(Direction dir, const std::vector<std::vector<char>>* game_map , float blocksize)
+    : Balloon(dir, game_map, "assets/sprites/bardar.png" , blocksize)
+{
+    health = 1;
+
+}
+
+std::vector<std::shared_ptr<Balloon>> Balloon::release()
+{
+    std::vector<std::shared_ptr<Balloon>> balloons;
+    balloons.push_back(std::make_shared<NormalBalloon>(position_x, position_y, direction, map , block_size));
+    balloons.push_back(std::make_shared<NormalBalloon>(position_x, position_y, direction, map , block_size));
+    return balloons;
+}
+
+std::vector<std::shared_ptr<Balloon>> PregnantBalloon::release()
+{
+    std::vector<std::shared_ptr<Balloon>> balloons;
+    if(direction == Direction::Up || direction == Direction::Down)
+        balloons.push_back(std::make_shared<NormalBalloon>(position_x , position_y + 10, direction, map , block_size));
+    else if(direction == Direction::Left || direction == Direction::Right)
+        balloons.push_back(std::make_shared<NormalBalloon>(position_x + 10 , position_y, direction, map , block_size));
+    balloons.push_back(std::make_shared<NormalBalloon>(position_x, position_y, direction, map , block_size));
+    return balloons;
+}
+
+
+void PregnantBalloon::take_damage()
+{
+
+    if (health > 0)
+    {
+        health--;
+        release();
+    }
+}
+
+void PregnantBalloon::move(float time)
+{
+    if (frozen)
+    {
+        update_freeze(time);
+        return;
+    }
+
+    float new_x = position_x + speed.x * time;
+    float new_y = position_y + speed.y * time;
+
+    Direction new_direction = make_balloon_decision(direction,
+                                                  sf::Vector2f(new_x, new_y),
+                                                  size_of_speed * time,
+                                                  *map, block_size);
+
+    if (new_direction != direction && new_direction != Direction::Unknown)
+    {
+        direction = new_direction;
+        update_speed();
+        update_sprite_rotation();
+    }
+
+    position_x = new_x;
+    position_y = new_y;
+}
+
+void PregnantBalloon::update_sprite_rotation()
+{
+    if (sprite)
+    {
+        sprite->setRotation(directionToAngle(direction));
+    }
+}

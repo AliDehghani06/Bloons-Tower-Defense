@@ -89,3 +89,21 @@ public:
         return "Normal";
     }
 };
+
+class PregnantBalloon : public Balloon
+{
+public:
+    PregnantBalloon(Direction dir, const std::vector<std::vector<char>> *game_map , float block_size);
+    std::vector<std::shared_ptr<Balloon>> release() override;
+    void update_sprite_rotation();
+    void take_damage() override;
+    void move(float time) override;
+    void pause(float time) override
+    {
+        Balloon::pause(time);
+    }
+    std::string type() override
+    {
+        return "Pregnant";
+    }
+};
