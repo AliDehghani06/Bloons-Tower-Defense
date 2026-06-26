@@ -112,6 +112,37 @@ std::shared_ptr<Balloon> Normal_tower::action()
     return balloon;
 }
 
+Iced_tower::Iced_tower(sf::Vector2f pos, float size, const sf::Texture *texture,
+                       std::vector<std::shared_ptr<Balloon>> balloons)
+    : Tower(TowerType::ICE, pos, size, texture, balloons) {}
+
+void Iced_tower::action()
+{
+    if (!can_shoot())
+    {
+        return;
+    }
+    auto balloon = find_the_closest_ballon();
+    if (balloon)
+    {
+        balloon->freeze();
+        pause();
+    }
+}
+
+std::vector<std::shared_ptr<Balloon>> Iced_tower::find_unfreezed_ballons_in_domain()
+{
+    std::vector<std::shared_ptr<Balloon>> unfreezed;
+    for (auto &balloon : find_ballons_in_domain())
+    {
+        if (!balloon->is_frozen())
+        {
+            unfreezed.emplace_back(balloon);
+        }
+    }
+    return unfreezed;
+}
+
 bool is_valid_balloon(const std::shared_ptr<Balloon> &balloon)
 {
     if (!balloon)
