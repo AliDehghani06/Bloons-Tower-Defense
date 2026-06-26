@@ -162,3 +162,75 @@ bool is_valid_balloon(const std::shared_ptr<Balloon> &balloon)
         return false;
     }
 }
+
+std::vector<std::shared_ptr<Balloon>> Bomb_tower::action()
+{
+    std::vector<std::shared_ptr<Balloon>> empty;
+
+    if (!can_shoot())
+    {
+        return empty;
+    }
+
+    auto in_domain = find_ballons_in_domain();
+    if (in_domain.empty())
+    {
+        return empty;
+    }
+
+    int best_count = 0;
+    std::shared_ptr<Balloon> best_target = nullptr;
+    std::vector<std::shared_ptr<Balloon>> affected_balloons;
+    int index = 0;
+    int target_index = 0;
+
+
+    for (auto &target : in_domain)
+    {
+
+        std::vector<std::shared_ptr<Balloon>> temp_affected;
+        auto target_pos = target->get_position();
+
+        for (auto &other : in_domain)
+        {
+            if (other->is_frozen())
+                continue; // Skip frozen balloons
+
+            auto other_pos = other->get_position();
+            float dx = target_pos.x - other_pos.x;
+            float dy = target_pos.y - other_pos.y;
+            float dist = std::sqrt(dx * dx + dy * dy);
+
+            if (dist <= blast_radius_)
+            {
+                temp_affected.push_back(other);
+            }
+        }
+
+        int count = temp_affected.size();
+        if (count > best_count)
+        {
+            best_count = count;
+            best_target = target;
+            affected_balloons = temp_affected;
+            target_index = index;
+        }
+        ++index;
+    }
+
+    if (!best_target)
+    {
+        return empty;
+    }
+
+    auto center = best_target->get_position();
+
+    for (auto &balloon : affected_balloons)
+    {
+        auto pos = balloon->get_position();
+        balloon->take_damage();
+    }
+    bombShotSound.play();
+    pause();
+    return affected_balloons;
+}

@@ -10,7 +10,8 @@ class Balloon;
 enum class TowerType
 {
     NORMAL,
-    ICE
+    ICE,
+    BOMB
 };
 
 class Tower
@@ -54,4 +55,17 @@ public:
     Iced_tower(sf::Vector2f pos, float size, const sf::Texture* texture, std::vector<std::shared_ptr<Balloon>> balloons);
     void  action();
     std::vector<std::shared_ptr<Balloon>> find_unfreezed_ballons_in_domain();
+};
+
+class Bomb_tower : public Tower
+{
+public:
+    Bomb_tower(sf::Vector2f pos, float size, const sf::Texture* texture, std::vector<std::shared_ptr<Balloon>> balloons,
+               float blast_radius);
+    std::vector<std::shared_ptr<Balloon>> action();
+
+private:
+    float blast_radius_;
+    sf::SoundBuffer bombShotBuffer;
+    sf::Sound bombShotSound;
 };
