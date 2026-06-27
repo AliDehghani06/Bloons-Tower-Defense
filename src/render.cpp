@@ -1,0 +1,49 @@
+#include "render.hpp"
+#include <iostream>
+#include <memory>
+#include <algorithm>
+
+Render::Render(CreateBoard &board, sf::RenderWindow &window, Player &player, sf::Font font_)
+    : player_(&player),
+      game_window(&window),
+      game_board(&board),
+      game_map(board.get_map()),
+      font(font_),
+      NormalButton({1080 * 0.82f, 720 * 0.13f}, {200, 70}, "NORMAL", font_),
+      IceButton({1080 * 0.82f, 720 * 0.36f}, {200, 70}, "ICE", font_),
+      BombButton({1080 * 0.82f, 720 * 0.59f}, {200, 70}, "BOMB", font_)
+{
+    balloonQueue_ = std::make_shared<SharedBalloonQueue>();
+    if (!normalTowerTexture.loadFromFile("assets/sprites/normal_shooter1.png") ||
+        !iceTowerTexture.loadFromFile("assets/sprites/ice_shooter1.png") ||
+        !bombTowerTexture.loadFromFile("assets/sprites/cannon1.png"))
+    {
+        std::cerr << "Error loading tower textures!" << std::endl;
+    }
+
+    if (!backgroundMusic.openFromFile("assets/sounds/background_music.mp3"))
+    {
+        std::cerr << "Failed to load background music!\n";
+    }
+    else
+    {
+        backgroundMusic.setLoop(true);
+        backgroundMusic.setVolume(50);
+        backgroundMusic.play();
+    }
+}
+
+void Render::draw_board()
+{
+    int window_width = game_board->get_window_width();
+    int window_height = game_board->get_window_height();
+
+    topBar.setSize(sf::Vector2f(window_width, window_height * 0.1f));
+    topBar.setFillColor(sf::Color(25, 42, 86));
+    topBar.setPosition(0, 0);
+
+    rightPanel.setSize(sf::Vector2f(window_width * 0.2f, window_height));
+    rightPanel.setFillColor(sf::Color(173, 216, 230));
+    rightPanel.setPosition(window_width * 0.8f, 0);
+}
+

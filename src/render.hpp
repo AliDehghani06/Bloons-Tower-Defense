@@ -1,0 +1,47 @@
+#pragma once
+#include <SFML/Graphics.hpp>
+#include <SFML/Audio.hpp>
+#include "game_map.hpp"
+#include "player.hpp"
+#include "button.hpp"
+#include "ballon.hpp"
+#include "tower.hpp"
+#include "balloon_wave_manager.hpp"
+#include "wave_configs.hpp"
+#include <thread>
+#include <memory>
+#include <vector>
+
+class Render
+{
+public:
+    Render(CreateBoard &board, sf::RenderWindow &window, Player &player, sf::Font font_);
+    void draw_board();
+
+private:
+    Player *player_;
+    sf::RenderWindow *game_window;
+    CreateBoard *game_board;
+    const std::vector<std::vector<char>> &game_map;
+    std::shared_ptr<SharedBalloonQueue> balloonQueue_;
+    sf::RectangleShape topBar;
+    sf::RectangleShape rightPanel;
+    sf::Text topText;
+    sf::Font font;
+    Button NormalButton;
+    Button IceButton;
+    Button BombButton;
+    sf::Texture normalTowerTexture;
+    sf::Texture iceTowerTexture;
+    sf::Texture bombTowerTexture;
+    sf::Sprite selected_tower_sprite;
+    TowerType selected_tower_type;
+    std::shared_ptr<Tower> selectedTower = nullptr;
+
+    sf::Music backgroundMusic;
+
+    sf::SoundBuffer towerPlacedBuffer;
+    sf::Sound towerPlacedSound;
+
+    bool isDragging = false;
+};
