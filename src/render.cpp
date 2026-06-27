@@ -304,3 +304,38 @@ void Render::check_lose()
     }
 }
 
+void Render::check_win()
+{
+    if (player_->get_round() > 3)
+    {
+        sf::Texture backgroundTexture;
+        if (!backgroundTexture.loadFromFile("assets/sprites/win_screen.png"))
+        {
+            std::cerr << "Failed to load win_screen image!" << std::endl;
+        }
+
+        sf::Sprite lose_screen;
+        lose_screen.setTexture(backgroundTexture);
+        lose_screen.setScale(
+            (float)game_window->getSize().x / backgroundTexture.getSize().x,
+            (float)game_window->getSize().y / backgroundTexture.getSize().y);
+        while (game_window->isOpen())
+        {
+            sf::Event event;
+            while (game_window->pollEvent(event))
+            {
+                if (event.type == sf::Event::Closed)
+                    game_window->close();
+                else if (event.type == sf::Event::KeyPressed &&
+                         event.key.code == sf::Keyboard::Escape)
+                    game_window->close();
+            }
+
+            game_window->clear();
+            game_window->draw(lose_screen);
+            game_window->display();
+        }
+    }
+}
+
+

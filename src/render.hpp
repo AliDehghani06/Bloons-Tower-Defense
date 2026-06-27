@@ -26,6 +26,8 @@ public:
     void tower_action();
     bool show_menu();
     void check_lose();
+    void check_win();
+    void task1();
 
 private:
     Player *player_;
