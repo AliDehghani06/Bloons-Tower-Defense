@@ -17,6 +17,7 @@ class Render
 public:
     Render(CreateBoard &board, sf::RenderWindow &window, Player &player, sf::Font font_);
     void draw_board();
+    void top_bar_details();
 
 private:
     Player *player_;

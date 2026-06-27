@@ -47,3 +47,15 @@ void Render::draw_board()
     rightPanel.setPosition(window_width * 0.8f, 0);
 }
 
+void Render::top_bar_details()
+{
+    topText.setFont(font);
+    topText.setCharacterSize(40);
+    topText.setFillColor(sf::Color(255, 105, 180));
+    topText.setPosition(20, 10);
+    topText.setString("Health : " + std::to_string(player_->get_health()) +
+                      "        Money : " + std::to_string(player_->get_money()) +
+                      "                                    Round " +
+                      std::to_string(player_->get_round()));
+}
+
