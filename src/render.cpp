@@ -86,4 +86,188 @@ void Render::choose_tower(sf::Event event)
     }
 }
 
+void Render::handle_dragging(sf::Event event)
+{
+    sf::Vector2f mousePos = game_window->mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+    if (game_board->is_position_valid(mousePos))
+    {
+        sf::Vector2f snapped = game_board->snap_to_grid(mousePos);
+
+        bool exists = std::any_of(player_->get_normal_towers().begin(), player_->get_normal_towers().end(),
+                                  [&](const std::shared_ptr<Tower> &t)
+                                  {
+                                      return t->get_position() == snapped;
+                                  });
+
+        bool exists2 = std::any_of(player_->get_iced_towers().begin(), player_->get_iced_towers().end(),
+                                   [&](const std::shared_ptr<Tower> &t)
+                                   {
+                                       return t->get_position() == snapped;
+                                   });
+
+        bool exists3 = std::any_of(player_->get_bomb_towers().begin(), player_->get_bomb_towers().end(),
+                                   [&](const std::shared_ptr<Tower> &t)
+                                   {
+                                       return t->get_position() == snapped;
+                                   });
+        if (!exists && !exists2 && !exists3)
+        {
+            const sf::Texture *tex = nullptr;
+
+            if (selected_tower_type == TowerType::NORMAL)
+            {
+                std::shared_ptr<Normal_tower> new_tower;
+                tex = &normalTowerTexture;
+                new_tower = std::make_shared<Normal_tower>(
+                    snapped,
+                    game_board->get_block_size(),
+                    tex,
+                    player_->get_balloons());
+                if (new_tower != nullptr)
+                    player_->add_Normal_tower(new_tower);
+            }
+            else if (selected_tower_type == TowerType::ICE)
+            {
+                std::shared_ptr<Iced_tower> new_tower;
+                tex = &iceTowerTexture;
+                new_tower = std::make_shared<Iced_tower>(
+                    snapped,
+                    game_board->get_block_size(),
+                    tex,
+                    player_->get_balloons());
+                if (new_tower != nullptr)
+                    player_->add_iced_tower(new_tower);
+            }
+            else if (selected_tower_type == TowerType::BOMB)
+            {
+                std::shared_ptr<Bomb_tower> new_tower;
+                tex = &bombTowerTexture;
+                new_tower = std::make_shared<Bomb_tower>(
+                    snapped,
+                    game_board->get_block_size(),
+                    tex,
+                    player_->get_balloons(),
+                    100.0f);
+                if (new_tower != nullptr)
+                    player_->add_bomb_tower(new_tower);
+            }
+            player_->set_money(selected_tower_type);
+            top_bar_details();
+        }
+    }
+}
+
+void Render::balloons_move(sf::Clock &gameClock)
+{
+    vector<shared_ptr<Balloon>> balloons = player_->get_balloons();
+    float delta_time = gameClock.restart().asSeconds();
+    for (auto it = balloons.begin(); it != balloons.end();)
+    {
+        auto &balloon = *it;
+        balloon->move(delta_time);
+        if (((int)(balloon->get_position_x() / game_board->get_block_size()) == (balloon->find_end_pos(game_map)).first) &&
+            (int)(balloon->get_position_y() / game_board->get_block_size()) == ((balloon->find_end_pos(game_map)).second) + 1)
+        {
+            auto end = balloon->find_end_pos(game_map);
+            player_->delete_balloon(balloon, "gone out");
+            continue;
+        }
+
+        if (balloon->get_health() <= 0)
+        {
+            if (auto preg = std::dynamic_pointer_cast<PregnantBalloon>(balloon))
+            {
+                auto children = preg->release();
+                balloons.insert(balloons.end(), children.begin(), children.end());
+            }
+            it = balloons.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
+void Render::handle_mouse()
+{
+    sf::Cursor arrowCursor;
+    sf::Cursor handCursor;
+    arrowCursor.loadFromSystem(sf::Cursor::Arrow);
+    handCursor.loadFromSystem(sf::Cursor::Hand);
+    sf::Vector2f mousePos = game_window->mapPixelToCoords(sf::Mouse::getPosition(*game_window));
+    if (NormalButton.contains(mousePos) || IceButton.contains(mousePos) || BombButton.contains(mousePos) ||
+        (isDragging && game_board->is_position_valid(mousePos)))
+    {
+        game_window->setMouseCursor(handCursor);
+    }
+    else
+    {
+        game_window->setMouseCursor(arrowCursor);
+    }
+
+    if (isDragging)
+        selected_tower_sprite.setPosition(mousePos);
+}
+
+void Render::draw_all_items()
+{
+    game_window->clear(sf::Color(173, 216, 230));
+
+    for (const auto &block : game_board->get_blocks())
+        game_window->draw(block);
+
+    for (const auto &tower : player_->get_normal_towers())
+        tower->draw(*game_window);
+
+    for (const auto &tower : player_->get_iced_towers())
+        tower->draw(*game_window);
+
+    for (const auto &tower : player_->get_bomb_towers())
+        tower->draw(*game_window);
+
+    if (selectedTower)
+    {
+        sf::CircleShape rangeCircle;
+        float range = 120.0f;
+        rangeCircle.setRadius(range);
+        rangeCircle.setOrigin(range, range);
+        rangeCircle.setPosition(selectedTower->get_position());
+        rangeCircle.setFillColor(sf::Color(100, 100, 255, 100));
+        game_window->draw(rangeCircle);
+    }
+
+    game_window->draw(rightPanel);
+    game_window->draw(topBar);
+    game_window->draw(topText);
+    NormalButton.draw(*game_window, player_->get_money() >= 250);
+    IceButton.draw(*game_window, player_->get_money() >= 350);
+    BombButton.draw(*game_window, player_->get_money() >= 800);
+
+    if (isDragging)
+        game_window->draw(selected_tower_sprite);
+
+    for (auto &balloon : player_->get_balloons())
+        if (balloon->get_health() != 0)
+            balloon->draw(*game_window);
+
+    game_window->display();
+}
+
+void Render::tower_action()
+{
+    for (auto &tower : player_->get_normal_towers())
+    {
+        player_->delete_balloon(tower->action());
+    }
+    for (auto &tower : player_->get_iced_towers())
+    {
+        tower->action();
+    }
+    for (auto &tower : player_->get_bomb_towers())
+    {
+        player_->delete_balloons(tower->action());
+    }
+}
+
 

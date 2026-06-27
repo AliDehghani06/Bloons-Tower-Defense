@@ -19,6 +19,11 @@ public:
     void draw_board();
     void top_bar_details();
     void handle_dragging(sf::Event event);
+    void balloons_move(sf::Clock &gameClock);
+    void draw_all_items();
+    void handle_mouse();
+    void choose_tower(sf::Event event);
+    void tower_action();
 
 private:
     Player *player_;
