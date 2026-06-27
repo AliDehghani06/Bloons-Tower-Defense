@@ -18,6 +18,7 @@ public:
     Render(CreateBoard &board, sf::RenderWindow &window, Player &player, sf::Font font_);
     void draw_board();
     void top_bar_details();
+    void handle_dragging(sf::Event event);
 
 private:
     Player *player_;

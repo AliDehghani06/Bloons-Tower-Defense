@@ -59,3 +59,31 @@ void Render::top_bar_details()
                       std::to_string(player_->get_round()));
 }
 
+void Render::choose_tower(sf::Event event)
+{
+    sf::Vector2f mousePos = game_window->mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+    auto setupSelectedTower = [&](const sf::Texture &texture, TowerType type)
+    {
+        selected_tower_sprite.setTexture(texture);
+        float scale = game_board->get_block_size() / texture.getSize().x / 1.2f;
+        selected_tower_sprite.setScale(scale, scale);
+        selected_tower_sprite.setOrigin(texture.getSize().x / 2, texture.getSize().y / 2);
+        selected_tower_type = type;
+        isDragging = true;
+    };
+
+    if (NormalButton.contains(mousePos) && player_->get_money() >= 250)
+    {
+        setupSelectedTower(normalTowerTexture, TowerType::NORMAL);
+    }
+    else if (IceButton.contains(mousePos) && player_->get_money() >= 350)
+    {
+        setupSelectedTower(iceTowerTexture, TowerType::ICE);
+    }
+    else if (BombButton.contains(mousePos) && player_->get_money() >= 800)
+    {
+        setupSelectedTower(bombTowerTexture, TowerType::BOMB);
+    }
+}
+
+
