@@ -338,4 +338,219 @@ void Render::check_win()
     }
 }
 
+void Render::task1()
+{
+    int x1, y1;
+    for (int y = 0; y < game_map.size(); ++y)
+    {
+        for (int x = 0; x < game_map[y].size(); ++x)
+        {
+            if (game_map[y][x] == 'S')
+            {
+                x1 = x;
+                y1 = y;
+            }
+        }
+    }
+    Direction dir;
+    if (x1 == 0)
+        dir = Direction::Right;
+    else if (x1 == game_board->get_cols() - 1)
+        dir = Direction::Left;
+    else if (y1 == 0)
+        dir = Direction::Down;
+    else if (y1 == game_board->get_rows() - 1)
+        dir = Direction::Up;
 
+    BalloonWaveManager manager(game_map, dir , game_board->get_block_size());
+    manager.setBalloonQueue(balloonQueue_);
+    manager.startAttack(*player_);
+}
+
+void Render::task2()
+{
+    int round;
+    sf::Clock gameClock;
+    while (game_window->isOpen())
+    {
+        top_bar_details();
+
+        sf::Event event;
+        while (game_window->pollEvent(event))
+        {
+            if (event.type == sf::Event::Closed)
+                game_window->close();
+
+            if (event.type == sf::Event::MouseButtonPressed &&
+                event.mouseButton.button == sf::Mouse::Left)
+            {
+                choose_tower(event);
+                if (event.type == sf::Event::MouseButtonPressed &&
+                    event.mouseButton.button == sf::Mouse::Left)
+                {
+                    choose_tower(event);
+
+                    sf::Vector2f mousePos = game_window->mapPixelToCoords({event.mouseButton.x, event.mouseButton.y});
+                    selectedTower = nullptr;
+
+                    for (const auto &tower : player_->get_normal_towers())
+                    {
+                        sf::Vector2f pos = tower->get_position();
+                        float block_size = game_board->get_block_size();
+
+                        sf::FloatRect bounds(pos.x - block_size / 2, pos.y - block_size / 2, block_size, block_size);
+                        if (bounds.contains(mousePos))
+                        {
+                            selectedTower = tower;
+                            break;
+                        }
+                    }
+                    for (const auto &tower : player_->get_iced_towers())
+                    {
+                        sf::Vector2f pos = tower->get_position();
+                        float block_size = game_board->get_block_size();
+
+                        sf::FloatRect bounds(pos.x - block_size / 2, pos.y - block_size / 2, block_size, block_size);
+                        if (bounds.contains(mousePos))
+                        {
+                            selectedTower = tower;
+                            break;
+                        }
+                    }
+                    for (const auto &tower : player_->get_bomb_towers())
+                    {
+                        sf::Vector2f pos = tower->get_position();
+                        float block_size = game_board->get_block_size();
+
+                        sf::FloatRect bounds(pos.x - block_size / 2, pos.y - block_size / 2, block_size, block_size);
+                        if (bounds.contains(mousePos))
+                        {
+                            selectedTower = tower;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (event.type == sf::Event::MouseButtonReleased &&
+                event.mouseButton.button == sf::Mouse::Left && isDragging)
+            {
+                handle_dragging(event);
+                isDragging = false;
+            }
+        }
+        int render_round_ = 0;
+        if (player_->get_round() != render_round_)
+        {
+            render_round_ = player_->get_round();
+            const auto &balloons = player_->get_balloons();
+
+            for (auto &tower : player_->get_normal_towers())
+                tower->set_balloons(balloons);
+
+            for (auto &tower : player_->get_iced_towers())
+                tower->set_balloons(balloons);
+
+            for (auto &tower : player_->get_bomb_towers())
+                tower->set_balloons(balloons);
+        }
+
+        tower_action();
+        handle_mouse();
+        draw_all_items();
+        balloons_move(gameClock);
+        check_lose();
+        check_win();
+        round = player_->get_round();
+    }
+}
+
+void Render::task3()
+{
+    while (game_window->isOpen())
+    {
+        std::shared_ptr<Balloon> balloon = balloonQueue_->pop();
+        player_->add_balloon(balloon);
+    }
+}
+
+bool Render::show_menu()
+{
+    sf::Texture backgroundTexture;
+    if (!backgroundTexture.loadFromFile("assets/sprites/start_background.png"))
+    {
+        std::cerr << "Failed to load menu background image!" << std::endl;
+    }
+
+    sf::Sprite backgroundSprite;
+    backgroundSprite.setTexture(backgroundTexture);
+    backgroundSprite.setScale(
+        (float)game_window->getSize().x / backgroundTexture.getSize().x,
+        (float)game_window->getSize().y / backgroundTexture.getSize().y);
+
+    sf::RectangleShape startButton(sf::Vector2f(300, 80));
+    startButton.setFillColor(sf::Color::Green);
+    startButton.setPosition(390, 450);
+
+    sf::Text startText("Start", font, 40);
+    startText.setFillColor(sf::Color::White);
+    startText.setPosition(490, 465);
+
+    sf::RectangleShape exitButton(sf::Vector2f(300, 80));
+    exitButton.setFillColor(sf::Color::Red);
+    exitButton.setPosition(390, 550);
+
+    sf::Text exitText("Exit", font, 40);
+    exitText.setFillColor(sf::Color::White);
+    exitText.setPosition(500, 565);
+
+    while (game_window->isOpen())
+    {
+        sf::Event event;
+        while (game_window->pollEvent(event))
+        {
+            if (event.type == sf::Event::Closed)
+                game_window->close();
+
+            if (event.type == sf::Event::MouseButtonPressed &&
+                event.mouseButton.button == sf::Mouse::Left)
+            {
+                sf::Vector2f mousePos = game_window->mapPixelToCoords(
+                    sf::Mouse::getPosition(*game_window));
+                if (startButton.getGlobalBounds().contains(mousePos))
+                {
+                    return false;
+                }
+                if (exitButton.getGlobalBounds().contains(mousePos))
+                {
+                    game_window->close();
+                    return true;
+                }
+            }
+        }
+
+        game_window->clear(sf::Color(100, 149, 237));
+        game_window->draw(backgroundSprite);
+        game_window->draw(startButton);
+        game_window->draw(startText);
+        game_window->draw(exitButton);
+        game_window->draw(exitText);
+        game_window->display();
+    }
+}
+
+void Render::run()
+{
+    if (show_menu())
+        return;
+
+    draw_board();
+
+    std::thread producer(&Render::task1, this);
+    std::thread consumer(&Render::task3, this);
+
+    task2();
+
+    producer.join();
+    consumer.join();
+}
