@@ -143,6 +143,18 @@ std::vector<std::shared_ptr<Balloon>> Iced_tower::find_unfreezed_ballons_in_doma
     return unfreezed;
 }
 
+Bomb_tower::Bomb_tower(sf::Vector2f pos, float size, const sf::Texture *texture,
+                       std::vector<std::shared_ptr<Balloon>> balloons, float blast_radius)
+    : Tower(TowerType::BOMB, pos, size, texture, balloons), blast_radius_(blast_radius)
+{
+    if (!bombShotBuffer.loadFromFile("assets/sounds/bomb_shot.mp3"))
+    {
+        std::cerr << "Failed to load pop.wav\n";
+    }
+    bombShotSound.setBuffer(bombShotBuffer);
+    bombShotSound.setVolume(100);
+}
+
 bool is_valid_balloon(const std::shared_ptr<Balloon> &balloon)
 {
     if (!balloon)
