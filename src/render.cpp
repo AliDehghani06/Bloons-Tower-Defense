@@ -270,4 +270,37 @@ void Render::tower_action()
     }
 }
 
+void Render::check_lose()
+{
+    if (player_->get_health() <= 0)
+    {
+        sf::Texture backgroundTexture;
+        if (!backgroundTexture.loadFromFile("assets/sprites/lose_screen.jpeg"))
+        {
+            std::cerr << "Failed to load menu background image!" << std::endl;
+        }
+
+        sf::Sprite lose_screen;
+        lose_screen.setTexture(backgroundTexture);
+        lose_screen.setScale(
+            (float)game_window->getSize().x / backgroundTexture.getSize().x,
+            (float)game_window->getSize().y / backgroundTexture.getSize().y);
+        while (game_window->isOpen())
+        {
+            sf::Event event;
+            while (game_window->pollEvent(event))
+            {
+                if (event.type == sf::Event::Closed)
+                    game_window->close();
+                else if (event.type == sf::Event::KeyPressed &&
+                         event.key.code == sf::Keyboard::Escape)
+                    game_window->close();
+            }
+
+            game_window->clear();
+            game_window->draw(lose_screen);
+            game_window->display();
+        }
+    }
+}
 

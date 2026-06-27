@@ -24,6 +24,8 @@ public:
     void handle_mouse();
     void choose_tower(sf::Event event);
     void tower_action();
+    bool show_menu();
+    void check_lose();
 
 private:
     Player *player_;
